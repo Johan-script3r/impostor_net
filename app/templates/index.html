@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Bienvenido{% endblock %}
+
+{% block content %}
+    <h1>¡Bienvenido al Minijuego del Impostor!</h1>
+    <p style="text-align: center;">Para empezar a jugar, por favor inicia sesión o regístrate.</p>
+    
+    <div style="display: flex; justify-content: center; gap: 20px; margin-top: 30px;">
+        <a href="{{ url_for('main.login') }}" style="background-color: #5d5cff; color: white; padding: 15px 30px; border-radius: 8px; text-decoration: none;">Iniciar Sesión</a>
+        <a href="{{ url_for('main.register') }}" style="background-color: #4CAF50; color: white; padding: 15px 30px; border-radius: 8px; text-decoration: none;">Registrarse</a>
+    </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Unirse a Sala{% endblock %}
+
+{% block content %}
+    <h2>Unirse a una Partida</h2>
+    <form method="POST" action="{{ url_for('main.join_room') }}">
+        <input type="text" name="room_code" placeholder="Código de Sala (Ej: ABC123)" maxlength="6" style="text-transform: uppercase;" required>
+        <input type="submit" value="Unirse a Sala">
+    </form>
+{% endblock %}

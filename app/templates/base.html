@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Impostor Game{% endblock %}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #1a1a2e; color: #eaeaeb; }
+        .container { width: 80%; margin: 50px auto; padding: 20px; background-color: #2e2c4a; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+        .navbar { background-color: #16162a; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; }
+        .navbar a { color: #f2f2f2; text-decoration: none; padding: 14px 20px; display: block; }
+        .navbar a:hover { background-color: #4b5887; }
+        h1, h2 { color: #a4c6e0; text-align: center; }
+        .flash { padding: 10px; margin-bottom: 20px; border-radius: 4px; text-align: center; }
+        .flash-error { background-color: #ff4d4d; color: white; }
+        .flash-success { background-color: #4CAF50; color: white; }
+        form { display: flex; flex-direction: column; gap: 15px; }
+        input[type="text"], input[type="password"], input[type="number"], input[type="submit"] { padding: 10px; border-radius: 4px; border: none; }
+        input[type="submit"] { background-color: #5d5cff; color: white; cursor: pointer; transition: background-color 0.3s; }
+        input[type="submit"]:hover { background-color: #4b4bd8; }
+        .logout-btn { background-color: #cc3232; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <a href="{{ url_for('main.index') }}">🏠 Inicio</a>
+        {% if current_user.is_authenticated %}
+            <div>
+                <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('main.logout') }}" class="logout-btn">Salir</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category if category != 'message' else 'success' }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

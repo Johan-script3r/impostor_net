@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Partida: {{ room.room_code }}{% endblock %}
+
+{% block content %}
+    <h2 style="text-align: center;">Partida: {{ room.room_code }}</h2>
+
+    <div style="background-color: #3b3a5d; padding: 20px; border-radius: 8px; margin-top: 20px;">
+        <div id="role-display" style="text-align: center; margin-bottom: 20px;">
+            <p style="font-size: 1.2em; color: #a4c6e0;">Cargando tu rol...</p>
+        </div>
+
+        <hr style="border-color: #5c5a8d;">
+        
+        <div id="game-actions">
+            <h3 style="color: #4CAF50;">Objetivo de la Partida:</h3>
+            
+            <div id="task-area" style="text-align: center; margin-top: 15px;">
+                <p id="objective-text" style="font-size: 1.1em;">Esperando asignación de rol...</p>
+                
+                <div id="digitation-form" style="display: none; margin-top: 20px;">
+                    <label for="input-word" style="font-weight: bold;">Digita la Palabra Clave:</label>
+                    <input type="text" id="input-word" placeholder="Escribe aquí..." style="width: 80%; margin: 10px auto;">
+                    <button id="submit-word-btn" style="background-color: #5d5cff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer;">
+                        Intentar
+                    </button>
+                    <p id="task-message" style="color: yellow; margin-top: 10px;"></p>
+                </div>
+
+                <button id="report-btn" style="background-color: #cc3232; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-top: 20px;">
+                    Reportar
+                </button>
+                
+            </div>
+        </div>
+    </div>
+    
+    {% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+<script type="text/javascript">
+    const roomCode = "{{ room.room_code }}";
+    const username = "{{ username }}";
+    const socket = io();
+    let playerRole = null;
+    let requiredWord = null;
+
+    socket.on('connect', function() {
+        console.log('Conectado al canal de juego.');
+        // Unirse al canal de juego para recibir eventos en tiempo real
+        socket.emit('join_game', { room_code: roomCode, username: username });
+    });
+
+    // --- MANEJO DE ROL Y TAREA (Evento del Servidor) ---
+    
+    socket.on('role_assignment', function(data) {
+        playerRole = data.role;
+        requiredWord = data.word;
+        const roleDisplay = document.getElementById('role-display');
+        const objectiveText = document.getElementById('objective-text');
+        const digitationForm = document.getElementById('digitation-form');
+        
+        // 1. Mostrar Rol
+        roleDisplay.innerHTML = `<h3 style="color: ${playerRole === 'IMPOSTOR' ? '#ff4d4d' : '#4CAF50'};">Tu Rol: ${playerRole}</h3>`;
+        
+        // 2. Asignar Objetivo y Mostrar Formulario/Pista
+        if (playerRole === 'TRIPULANTE') {
+            objectiveText.textContent = "Tarea: Digitar la palabra clave. Palabra: " + requiredWord;
+            digitationForm.style.display = 'block';
+        } else { // Impostor
+            objectiveText.textContent = "Objetivo: Evitar que los tripulantes digiten la palabra clave.";
+            if (data.impostor_hint) {
+                 objectiveText.innerHTML += `<p style="color: #f0ad4e; font-style: italic;">Pista: ${data.impostor_hint}</p>`;
+            }
+            digitationForm.style.display = 'none';
+        }
+    });
+
+    // --- LÓGICA DE INTERACCIÓN (Cliente) ---
+
+    document.getElementById('submit-word-btn').onclick = function() {
+        const inputWord = document.getElementById('input-word').value.trim();
+        const taskMessage = document.getElementById('task-message');
+
+        if (inputWord === requiredWord) {
+            taskMessage.textContent = '¡Palabra correcta! Tarea completada (Pendiente comunicar al servidor).';
+            taskMessage.style.color = '#4CAF50';
+            
+            // Aquí se enviaría un evento 'task_completed' al servidor
+            // socket.emit('task_completed', { room_code: roomCode }); 
+        } else {
+            taskMessage.textContent = 'Palabra incorrecta. Inténtalo de nuevo.';
+            taskMessage.style.color = '#ff4d4d';
+        }
+    };
+    
+    document.getElementById('report-btn').onclick = function() {
+        // Aquí se enviaría un evento 'start_meeting' al servidor
+        if (confirm("¿Deseas iniciar una reunión para votar?")) {
+            // socket.emit('start_meeting', { room_code: roomCode });
+            alert("Reunión solicitada (Falta implementar la lógica de votación).");
+        }
+    };
+
+    // Manejo de otros eventos (ej. 'end_game', 'meeting_started', 'chat_message') iría aquí...
+    
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+<script type="text/javascript">
+    const roomCode = "{{ room.room_code }}";
+    const username = "{{ username }}";
+    const socket = io();
+    let playerRole = null;
+    let requiredWord = null;
+    let inMeeting = false; // Nuevo estado para controlar la votación
+
+    // Referencias a elementos del DOM
+    const roleDisplay = document.getElementById('role-display');
+    const objectiveText = document.getElementById('objective-text');
+    const digitationForm = document.getElementById('digitation-form');
+    const submitWordBtn = document.getElementById('submit-word-btn');
+    const inputWord = document.getElementById('input-word');
+    const taskMessage = document.getElementById('task-message');
+    const reportBtn = document.getElementById('report-btn');
+    const gameActions = document.getElementById('game-actions');
+    
+    // ... (El código anterior: socket.on('connect'), socket.on('role_assignment')) ...
+
+    socket.on('connect', function() {
+        console.log('Conectado al canal de juego.');
+        socket.emit('join_game', { room_code: roomCode, username: username });
+    });
+
+    socket.on('role_assignment', function(data) {
+        // ... (Tu lógica anterior de role_assignment) ...
+        playerRole = data.role;
+        requiredWord = data.word;
+        // ... (código para mostrar rol/objetivo) ...
+    });
+
+    // --- MANEJO DE EVENTOS DEL JUEGO ---
+
+    // 1. Manejar Tarea Completada
+    submitWordBtn.onclick = function() {
+        const input = inputWord.value.trim();
+        if (playerRole === 'TRIPULANTE' && input === requiredWord) {
+            socket.emit('task_complete', { room_code: roomCode });
+            taskMessage.textContent = '¡Palabra correcta! Esperando confirmación del servidor.';
+            taskMessage.style.color = '#4CAF50';
+            submitWordBtn.disabled = true; // Deshabilitar después de enviar una tarea
+            inputWord.disabled = true;
+        } else if (playerRole === 'TRIPULANTE') {
+            taskMessage.textContent = 'Palabra incorrecta. Inténtalo de nuevo.';
+            taskMessage.style.color = '#ff4d4d';
+        }
+    };
+
+    // 2. Manejar Reporte de Reunión
+    reportBtn.onclick = function() {
+        if (!inMeeting && confirm("¿Deseas iniciar una reunión para votar?")) {
+            socket.emit('report_meeting', { room_code: roomCode });
+            reportBtn.disabled = true;
+        }
+    };
+    
+    // 3. Recepción de Actualización de Tarea (visual)
+    socket.on('task_update', function(data) {
+        objectiveText.innerHTML = `Progreso: ${data.completed} / ${data.total} tareas completadas.`;
+        // Si el usuario completó la suya, mantén el botón deshabilitado.
+    });
+
+    // 4. Inicio de la Fase de Votación
+    socket.on('start_meeting', function(data) {
+        inMeeting = true;
+        alert(data.caller + " ha iniciado una reunión. ¡Es hora de votar!");
+        
+        // Muestra la interfaz de votación (debes crearla en el HTML)
+        displayVotingInterface(); 
+    });
+
+    // 5. Recepción de Resultados
+    socket.on('meeting_results', function(data) {
+        inMeeting = false;
+        reportBtn.disabled = false; // Habilitar el botón de reporte
+        alert("Resultado de la Votación: " + data.message);
+        // Ocultar interfaz de votación y volver a la vista normal
+    });
+    
+    // 6. Final del Juego
+    socket.on('game_end', function(data) {
+        alert("FIN DEL JUEGO. Ganador: " + data.winner);
+        // Redirigir al dashboard o a una pantalla de resultados final
+        window.location.href = "{{ url_for('main.dashboard') }}";
+    });
+
+    // --- FUNCIONES AUXILIARES (Simulación de Votación) ---
+    
+    function displayVotingInterface() {
+        // **PENDIENTE:** Aquí deberías crear y mostrar un modal o una sección
+        // con la lista de jugadores activos (obtenida de un evento de lista_activa) 
+        // y un botón de voto para cada uno, más una opción de 'Saltar voto' (SKIP).
+        
+        // Ejemplo de SIMULACIÓN (DEBES IMPLEMENTAR UN UI REAL):
+        const voteTarget = prompt("¿Por quién quieres votar? (Escribe el nombre o SKIP para saltar)");
+        if (voteTarget) {
+            socket.emit('submit_vote', { room_code: roomCode, target: voteTarget.toUpperCase() });
+        }
+    }
+    
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block content %}
+    <h2>Iniciar Sesión</h2>
+    <form method="POST" action="{{ url_for('main.login') }}">
+        <input type="text" name="username" placeholder="Nombre de Usuario" required>
+        <input type="password" name="password" placeholder="Contraseña" required>
+        <input type="submit" value="Entrar">
+    </form>
+    <p style="text-align: center; margin-top: 20px;">¿No tienes cuenta? <a href="{{ url_for('main.register') }}" style="color: #a4c6e0;">Regístrate aquí</a></p>
+{% endblock %}

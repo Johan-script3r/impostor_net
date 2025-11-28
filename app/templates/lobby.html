@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Sala {{ room.room_code }}{% endblock %}
+
+{% block content %}
+    <h2 style="color: #f0ad4e;">Lobby: {{ room.room_code }}</h2>
+    <p style="text-align: center;">Esperando que el anfitrión inicie la partida...</p>
+
+    <div style="background-color: #3b3a5d; padding: 20px; border-radius: 6px; margin-top: 20px;">
+        <h3>Configuración de la Partida</h3>
+        <ul>
+            <li>**Código de Sala:** <span style="font-weight: bold; color: #00bcd4;">{{ room.room_code }}</span></li>
+            <li>**Anfitrión:** {{ room.host.username }}</li>
+            <li>**Máximo Jugadores:** {{ room.max_jugadores }}</li>
+            <li>**Número de Impostores:** {{ room.num_impostores }}</li>
+            <li>**Pista para Impostores:** {{ "Sí" if room.tiene_pista else "No" }}</li>
+        </ul>
+        
+        <h3 style="margin-top: 20px;">👥 Jugadores Conectados (<span id="player-count">1</span>/{{ room.max_jugadores }})</h3>
+        <ul id="player-list">
+            </ul>
+
+        {% if is_host %}
+            <button id="start-game-btn" style="background-color: #00bcd4; color: white; padding: 15px 30px; border: none; border-radius: 4px; cursor: pointer; margin-top: 20px; width: 100%;">
+                Iniciar Partida
+            </button>
+        {% else %}
+            <p style="text-align: center; margin-top: 20px; font-weight: bold;">Estás listo. Esperando al anfitrión.</p>
+        {% endif %}
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+
+<script type="text/javascript">
+    const roomCode = "{{ room.room_code }}";
+    const socket = io(); // Conexión automática al servidor
+    const currentUsername = "{{ current_user.username }}";
+
+    // Elementos de la UI
+    const playerList = document.getElementById('player-list');
+    const playerCount = document.getElementById('player-count');
+
+    // --- MANEJO DE EVENTOS DEL SERVIDOR ---
+
+    socket.on('player_list_update', function(data) {
+        // *** NUEVO LOG: CONFIRMA QUE EL EVENTO LLEGÓ ***
+        console.log('Recibido player_list_update. Lista de jugadores:', data.players);
+        
+        const playerList = document.getElementById('player-list');
+        const playerCount = document.getElementById('player-count');
+        
+        playerList.innerHTML = ''; // Limpiar lista
+        data.players.forEach(function(player) {
+            const li = document.createElement('li');
+            li.textContent = player;
+            playerList.appendChild(li);
+        });
+        playerCount.textContent = data.players.length;
+    });
+
+    socket.on('connect', function() {
+        console.log('Conectado al servidor SocketIO. SID:', socket.id); // <-- Log del SID
+        // 2. Después de conectar, el cliente envía el evento 'join' al servidor
+        socket.emit('join', { room_code: roomCode });
+    });
+
+    socket.on('error', function(data) {
+        alert("Error en la sala: " + data.message);
+    });
+
+    socket.on('game_start', function(data) {
+        // 4. El servidor notifica que la partida debe iniciar
+        alert("¡La partida está a punto de empezar!");
+        window.location.href = data.url; // Redirigir a la ruta del juego
+    });
+    
+    // ... (Mantener otros socket.on para 'role_assignment', etc.)
+    // --- MANEJO DE EVENTOS DEL CLIENTE ---
+    
+    {% if is_host %}
+    document.getElementById('start-game-btn').onclick = function() {
+        // 6. El host hace clic y envía el evento 'start_game_request' al servidor
+        if (confirm("¿Estás seguro de que quieres iniciar la partida?")) {
+            socket.emit('start_game_request', { room_code: roomCode });
+        }
+    };
+    {% endif %}
+
+</script>
+{% endblock %}

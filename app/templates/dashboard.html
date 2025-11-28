@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+    <h2>🚀 ¡Hola, {{ username }}! ¿Qué quieres hacer?</h2>
+    
+    <div style="display: flex; justify-content: center; gap: 40px; margin-top: 30px;">
+        <div style="text-align: center;">
+            <a href="{{ url_for('main.create_room') }}" style="background-color: #4CAF50; color: white; padding: 20px 40px; border-radius: 8px; text-decoration: none; display: block; margin-bottom: 10px; font-size: 1.2em;">
+                ➕ Crear Partida
+            </a>
+            <p>Define las reglas y sé el anfitrión.</p>
+        </div>
+        <div style="text-align: center;">
+            <a href="{{ url_for('main.join_room') }}" style="background-color: #5d5cff; color: white; padding: 20px 40px; border-radius: 8px; text-decoration: none; display: block; margin-bottom: 10px; font-size: 1.2em;">
+                🔗 Unirse a Partida
+            </a>
+            <p>Introduce un código de sala para empezar a jugar.</p>
+        </div>
+    </div>
+{% endblock %}
